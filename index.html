@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>选股工作台 · A股行情与动态自选</title>
+<link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">SW</div>
+    <div class="brand-text">
+      <h1>选股工作台</h1>
+      <p id="marketMeta">行情加载中…</p>
+    </div>
+  </div>
+  <nav class="view-switch" id="viewSwitch" aria-label="视图切换">
+    <button type="button" class="view-btn is-active" data-view="home">首页行情</button>
+    <button type="button" class="view-btn" data-view="watchlist">动态自选股<span class="count-badge" id="navWatchCount">0</span></button>
+  </nav>
+  <div class="topbar-right">
+    <span class="status-pill" id="marketStatus">--</span>
+    <button type="button" class="ghost-btn" id="resetAllBtn">重置全部条件</button>
+  </div>
+</header>
+
+<main class="app-main">
+
+  <!-- ============ 首页 ============ -->
+  <section class="view is-active" id="view-home">
+    <div class="section-head">
+      <h2>大盘概览</h2>
+      <p class="section-sub">内置模拟行情数据，用于演示可视化与联动交互</p>
+    </div>
+    <div class="index-grid" id="indexCards"></div>
+
+    <div class="panel-grid cols-2">
+      <section class="panel">
+        <header class="panel-head">
+          <h3>主要指数走势</h3>
+          <div class="tab-strip" id="indexTrendTabs"></div>
+        </header>
+        <div class="chart-wrap">
+          <canvas id="indexTrendChart" class="chart" style="height:264px"></canvas>
+        </div>
+        <footer class="panel-foot" id="indexTrendLegend"></footer>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h3>涨跌分布</h3>
+          <span class="panel-hint" id="breadthHint">--</span>
+        </header>
+        <div class="chart-wrap">
+          <canvas id="breadthChart" class="chart" style="height:224px"></canvas>
+        </div>
+        <div class="breadth-stats" id="breadthStats"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <header class="panel-head">
+        <h3>行业板块数据与趋势</h3>
+        <span class="panel-hint">点击板块行或「筛股票」可跳转到自选股并自动带入该行业条件</span>
+      </header>
+      <div class="panel-grid cols-2 tight">
+        <div class="chart-wrap">
+          <canvas id="sectorChangeChart" class="chart" style="height:372px"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sectorFlowChart" class="chart" style="height:372px"></canvas>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="sectorTable"></table>
+      </div>
+    </section>
+
+    <div class="panel-grid cols-3-2">
+      <section class="panel">
+        <header class="panel-head">
+          <h3>资金流向</h3>
+          <span class="panel-hint">单位：亿元</span>
+        </header>
+        <div class="flow-metrics" id="flowMetrics"></div>
+        <div class="panel-grid cols-2 tight">
+          <div class="chart-wrap">
+            <canvas id="flowDonut" class="chart" style="height:236px"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="flowTrend" class="chart" style="height:236px"></canvas>
+          </div>
+        </div>
+        <div class="legend-row" id="flowLegend"></div>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h3>行情分析情报摘要</h3>
+          <span class="panel-hint" id="intelHint">--</span>
+        </header>
+        <div class="intel-list" id="intelList"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ 动态自选股 ============ -->
+  <section class="view" id="view-watchlist">
+    <div class="section-head">
+      <h2>动态自选股</h2>
+      <p class="section-sub">自定义条件筛选、股票池切换、排序分组与多股对比，条件改动后列表实时联动</p>
+    </div>
+
+    <div class="pool-bar">
+      <div class="pool-tabs" id="poolTabs"></div>
+      <div class="pool-hint" id="poolHint"></div>
+    </div>
+
+    <section class="panel preset-panel">
+      <header class="panel-head">
+        <h3>推荐筛选方案</h3>
+        <span class="panel-hint">一键套用推荐参数，套用后仍可在左侧继续微调</span>
+      </header>
+      <div class="preset-row" id="presetRow"></div>
+    </section>
+
+    <div class="watch-layout">
+      <aside class="panel filter-panel">
+        <header class="panel-head">
+          <h3>筛选条件</h3>
+          <button type="button" class="link-btn" id="resetFilterBtn">清空条件</button>
+        </header>
+        <div class="filter-body" id="filterBody"></div>
+        <footer class="filter-foot">
+          <div class="filter-summary" id="filterSummary">未设置筛选条件</div>
+        </footer>
+      </aside>
+
+      <section class="panel list-panel">
+        <header class="panel-head">
+          <h3>股票列表 <span class="muted" id="resultCount">0 只</span></h3>
+          <div class="list-tools">
+            <label class="field-inline">分组
+              <select id="groupSelect">
+                <option value="none">不分组</option>
+                <option value="industry">按行业分组</option>
+                <option value="pool">按股票池分组</option>
+                <option value="change">按涨跌幅区间分组</option>
+              </select>
+            </label>
+            <button type="button" class="ghost-btn" id="clearCompareBtn">清空对比</button>
+          </div>
+        </header>
+        <div class="active-chips" id="activeChips"></div>
+        <div class="table-wrap">
+          <table class="data-table stock-table" id="stockTable"></table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <header class="panel-head">
+        <h3>建议备选股票</h3>
+        <span class="panel-hint">含备选原因、潜在上涨空间、建议止损点与风险提示</span>
+      </header>
+      <div class="pick-grid" id="pickGrid"></div>
+    </section>
+  </section>
+</main>
+
+<aside class="compare-drawer" id="compareDrawer" hidden>
+  <header class="compare-head">
+    <h3>多股对比 <span class="muted" id="compareCount">0 / 4</span></h3>
+    <button type="button" class="ghost-btn" id="closeCompareBtn">收起</button>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table compare-table" id="compareTable"></table>
+  </div>
+</aside>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
